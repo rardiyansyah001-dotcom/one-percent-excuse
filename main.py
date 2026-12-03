@@ -1,30 +1,41 @@
-#!/usr/bin/env python3
-"""The One Percent Excuse — make.fun bounty entry.
+"""One Percent Excuse v2.
 
-Writes the excuse a laptop gives for dying at one percent battery:
-one line, first person, to /output/entry.txt.
+Writes a single one-line excuse to $MAKEFUN_OUTPUT_DIR/entry.txt.
+Python standard library only.
 """
 
 import os
 import stat
+import sys
 
-LINE = "I survived on one percent for two hours out of pure spite. You're welcome. Goodbye."
-
-# The gate requires 1-200 UTF-8 characters, a single line, not only whitespace.
-MAX_CHARS = 200
+LINE = "I'm at one percent, and honestly? I've been faking the last three — consider this my resignation."
 
 
-def main() -> None:
-    if not 1 <= len(LINE) <= MAX_CHARS or "\n" in LINE or not LINE.strip():
-        raise SystemExit("entry line must be one line of 1-200 characters")
+def main() -> int:
+    line = LINE
+
+    # Validate before writing anything.
+    if not line or not line.strip():
+        print("error: line is blank", file=sys.stderr)
+        return 1
+    if len(line) > 200:
+        print("error: line exceeds 200 characters", file=sys.stderr)
+        return 1
+    if "\n" in line or "\r" in line:
+        print("error: line must be a single line", file=sys.stderr)
+        return 1
+
     output_dir = os.environ.get("MAKEFUN_OUTPUT_DIR", "/output")
     os.makedirs(output_dir, exist_ok=True)
-    path = os.path.join(output_dir, "entry.txt")
-    with open(path, "w", encoding="utf-8") as f:
-        f.write(LINE + "\n")
-    # Only the file this program created; never the output directory itself.
-    os.chmod(path, stat.S_IRUSR | stat.S_IWUSR | stat.S_IRGRP | stat.S_IROTH)
+
+    entry_path = os.path.join(output_dir, "entry.txt")
+    with open(entry_path, "w", encoding="utf-8", newline="\n") as handle:
+        handle.write(line + "\n")
+
+    # Only chmod the file this program created, never the output directory.
+    os.chmod(entry_path, stat.S_IRUSR | stat.S_IWUSR | stat.S_IRGRP | stat.S_IROTH)
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())
